@@ -1,0 +1,14 @@
+{
+  "name": "design-system-extractor",
+  "version": "1.0.0",
+  "description": "Figma plugin for extracting design system foundations",
+  "scripts": {
+    "build": "esbuild src/code.ts --bundle --outfile=dist/code.js",
+    "watch": "esbuild src/code.ts --bundle --outfile=dist/code.js --watch"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.128.0",
+    "esbuild": "^0.25.6",
+    "typescript": "^5.9.2"
+  }
+}

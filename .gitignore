@@ -1,0 +1,24 @@
+# Logs
+*.log
+*.log.*
+
+# Node
+node_modules/
+
+# Build Output
+dist/
+out/
+
+# Figma Bundles
+code.js
+
+# macOS
+.DS_Store
+
+# Generated Exports
+design-system-tokens.json
+design-system.css
+
+# Temporary Files
+*.tmp
+*.temp

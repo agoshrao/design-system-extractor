@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Design System Extractor</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Inter, sans-serif;
+    }
+
+    body {
+      background: #111827;
+      color: #ffffff;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 20px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .refresh {
+      background: #2563eb;
+      color: white;
+    }
+
+    .close {
+      background: #374151;
+      color: white;
+    }
+
+    .section {
+      background: #1f2937;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .item {
+      padding: 8px 0;
+      border-bottom: 1px solid #374151;
+    }
+
+    .item:last-child {
+      border-bottom: none;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .color-preview {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid #ffffff22;
+    }
+
+    .empty {
+      opacity: 0.6;
+      font-size: 14px;
+    }
+
+    .stat {
+      margin-bottom: 10px;
+      opacity: 0.8;
+    }
+
+    .token-name {
+      color: #60a5fa;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <h1>Design System Extractor</h1>
+
+    <div class="actions">
+      <button class="refresh" id="refreshButton">
+        Refresh
+      </button>
+
+      <button class="refresh" id="exportButton">
+        Export JSON
+      </button>
+
+      <button class="refresh" id="exportCssButton">
+        Export CSS
+      </button>
+
+      <button class="refresh" id="variablesButton">
+        Create Variables
+      </button>
+
+      <button class="close" id="closeButton">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <div id="content">
+    Loading...
+  </div>
+
+  <script>
+    const content = document.getElementById("content");
+
+    function renderSection(title, body) {
+      return `
+        <div class="section">
+          <div class="section-title">
+            ${title}
+          </div>
+          ${body}
+        </div>
+      `;
+    }
+
+    function renderResults(data) {
+      const colors = data.colors.colors || [];
+      const typography = data.typography.styles || [];
+      const spacing = data.spacing.spacing || [];
+      const components = data.components.candidates || [];
+      const tokens = data.designTokens || {
+        colors: [],
+        typography: [],
+        spacing: []
+      };
+
+      const colorsHtml = colors.map((color) => `
+        <div class="item">
+          <div class="color-row">
+            <div class="color-preview" style="background:${color.hex}"></div>
+            <div>
+              ${color.hex} (${color.count})
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      const typographyHtml = typography.map((item) => `
+        <div class="item">
+          ${item.fontFamily} / ${item.fontStyle} / ${item.fontSize}px / LH:${item.lineHeight} (${item.count})
+        </div>
+      `).join("");
+
+      const spacingHtml = spacing.map((item) => `
+        <div class="item">
+          ${item.value}px (${item.count})
+        </div>
+      `).join("");
+
+      const componentsHtml = components.map((item) => `
+        <div class="item">
+          ${item.name} — ${item.type} — ${item.childCount} children
+        </div>
+      `).join("");
+
+      const colorTokensHtml = tokens.colors.map((token) => `
+        <div class="item">
+          <span class="token-name">${token.name}</span> = ${token.value}
+        </div>
+      `).join("");
+
+      const typographyTokensHtml = tokens.typography.map((token) => `
+        <div class="item">
+          <span class="token-name">${token.name}</span> = ${token.fontFamily} ${token.fontStyle} ${token.fontSize}px
+        </div>
+      `).join("");
+
+      const spacingTokensHtml = tokens.spacing.map((token) => `
+        <div class="item">
+          <span class="token-name">${token.name}</span> = ${token.value}px
+        </div>
+      `).join("");
+
+      content.innerHTML = `
+        ${renderSection("Colors", `<div class="stat">Total: ${data.colors.totalColors}</div>${colorsHtml}`)}
+        ${renderSection("Typography", `<div class="stat">Total: ${data.typography.totalStyles}</div>${typographyHtml}`)}
+        ${renderSection("Spacing", `<div class="stat">Total: ${data.spacing.totalSpacingValues}</div>${spacingHtml}`)}
+        ${renderSection("Components", `<div class="stat">Total: ${data.components.totalCandidates}</div>${componentsHtml}`)}
+        ${renderSection("Color Tokens", colorTokensHtml)}
+        ${renderSection("Typography Tokens", typographyTokensHtml)}
+        ${renderSection("Spacing Tokens", spacingTokensHtml)}
+      `;
+    }
+
+    window.onmessage = (event) => {
+      const message = event.data.pluginMessage;
+      if (!message) return;
+
+      if (message.type === "analysis-results") {
+        renderResults(message.payload);
+      }
+
+      if (message.type === "json-export") {
+        const blob = new Blob([message.payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "design-system-tokens.json";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+
+      // New CSS download handler
+      if (message.type === "css-export") {
+        const blob = new Blob([message.payload], { type: "text/css" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "design-system.css";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+    };
+
+    document.getElementById("refreshButton").addEventListener("click", () => {
+      parent.postMessage({ pluginMessage: { type: "refresh" } }, "*");
+    });
+
+    document.getElementById("exportButton").addEventListener("click", () => {
+      parent.postMessage({ pluginMessage: { type: "export-json" } }, "*");
+    });
+
+    // New Export CSS button listener
+    document.getElementById("exportCssButton").addEventListener("click", () => {
+      parent.postMessage({ pluginMessage: { type: "export-css" } }, "*");
+    });
+
+    document.getElementById("variablesButton").addEventListener("click", () => {
+      parent.postMessage({ pluginMessage: { type: "create-variables" } }, "*");
+    });
+
+    document.getElementById("closeButton").addEventListener("click", () => {
+      parent.postMessage({ pluginMessage: { type: "close" } }, "*");
+    });
+  </script>
+
+</body>
+</html>
