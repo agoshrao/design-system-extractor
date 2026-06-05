@@ -2,11 +2,22 @@ import { analyzeColors } from "./analyzers/colors";
 import { analyzeTypography } from "./analyzers/typography";
 import { analyzeSpacing } from "./analyzers/spacing";
 import { analyzeComponents } from "./analyzers/components";
-import { generateDesignTokens } from "./analyzers/designTokens";
 
-import { createTokenExport } from "./utils/jsonExport";
-import { createCssExport } from "./utils/cssExport";
-import { createVariables } from "./utils/variables";
+import {
+  generateDesignTokens
+} from "./analyzers/designTokens";
+
+import {
+  createTokenExport
+} from "./utils/jsonExport";
+
+import {
+  createCssExport
+} from "./utils/cssExport";
+
+import {
+  createVariables
+} from "./utils/variables";
 
 figma.showUI(__html__, {
   width: 900,
@@ -14,11 +25,20 @@ figma.showUI(__html__, {
 });
 
 function runAnalysis(): void {
-  const colors = analyzeColors();
-  const typography = analyzeTypography();
-  const spacing = analyzeSpacing();
-  const components = analyzeComponents();
-  const designTokens = generateDesignTokens();
+  const colors =
+    analyzeColors();
+
+  const typography =
+    analyzeTypography();
+
+  const spacing =
+    analyzeSpacing();
+
+  const components =
+    analyzeComponents();
+
+  const designTokens =
+    generateDesignTokens();
 
   figma.ui.postMessage({
     type: "analysis-results",
@@ -34,11 +54,14 @@ function runAnalysis(): void {
 
 runAnalysis();
 
-figma.on("selectionchange", () => {
-  runAnalysis();
-});
+figma.on(
+  "selectionchange",
+  () => {
+    runAnalysis();
+  }
+);
 
-figma.ui.onmessage = (
+figma.ui.onmessage = async (
   message
 ) => {
   if (
@@ -90,17 +113,27 @@ figma.ui.onmessage = (
     }
 
     case "create-variables": {
-      const tokens =
-        generateDesignTokens();
+      try {
+        const tokens =
+          generateDesignTokens();
 
-      const result =
-        createVariables(
-          tokens
+        const result =
+          await createVariables(
+            tokens
+          );
+
+        figma.notify(
+          `Created ${result.createdVariables} variables`
+        );
+      } catch (error) {
+        console.error(
+          error
         );
 
-      figma.notify(
-        `Created ${result.createdVariables} variables`
-      );
+        figma.notify(
+          "Failed to create variables"
+        );
+      }
 
       break;
     }

@@ -36,16 +36,19 @@ function hexToRgb(
   };
 }
 
-function getOrCreateCollection():
-  VariableCollection {
+async function getOrCreateCollection():
+  Promise<VariableCollection> {
+
+  const collections =
+    await figma.variables
+      .getLocalVariableCollectionsAsync();
+
   const existing =
-    figma.variables
-      .getLocalVariableCollections()
-      .find(
-        (collection) =>
-          collection.name ===
-          "Design System Extractor"
-      );
+    collections.find(
+      (collection) =>
+        collection.name ===
+        "Design System Extractor"
+    );
 
   if (existing) {
     return existing;
@@ -57,20 +60,23 @@ function getOrCreateCollection():
     );
 }
 
-function createOrUpdateVariable(
+async function createOrUpdateVariable(
   collection: VariableCollection,
   modeId: string,
   name: string,
   type: VariableResolvedDataType,
   value: VariableValue
-): boolean {
+): Promise<boolean> {
+
+  const variables =
+    await figma.variables
+      .getLocalVariablesAsync(type);
+
   const existing =
-    figma.variables
-      .getLocalVariables(type)
-      .find(
-        (variable) =>
-          variable.name === name
-      );
+    variables.find(
+      (variable) =>
+        variable.name === name
+    );
 
   if (existing) {
     existing.setValueForMode(
@@ -96,21 +102,22 @@ function createOrUpdateVariable(
   return true;
 }
 
-export function createVariables(
+export async function createVariables(
   tokens: DesignTokenResult
-): VariableCreationResult {
+): Promise<VariableCreationResult> {
+
   const collection =
-    getOrCreateCollection();
+    await getOrCreateCollection();
 
   const modeId =
     collection.modes[0].modeId;
 
   let variableCount = 0;
 
-  // Colors
   for (const token of tokens.colors) {
+
     const created =
-      createOrUpdateVariable(
+      await createOrUpdateVariable(
         collection,
         modeId,
         token.name,
@@ -123,10 +130,10 @@ export function createVariables(
     }
   }
 
-  // Spacing
   for (const token of tokens.spacing) {
+
     const created =
-      createOrUpdateVariable(
+      await createOrUpdateVariable(
         collection,
         modeId,
         token.name,
@@ -139,10 +146,10 @@ export function createVariables(
     }
   }
 
-  // Typography
   for (const token of tokens.typography) {
+
     const familyCreated =
-      createOrUpdateVariable(
+      await createOrUpdateVariable(
         collection,
         modeId,
         `${token.name}/fontFamily`,
@@ -151,7 +158,7 @@ export function createVariables(
       );
 
     const styleCreated =
-      createOrUpdateVariable(
+      await createOrUpdateVariable(
         collection,
         modeId,
         `${token.name}/fontStyle`,
@@ -160,7 +167,7 @@ export function createVariables(
       );
 
     const sizeCreated =
-      createOrUpdateVariable(
+      await createOrUpdateVariable(
         collection,
         modeId,
         `${token.name}/fontSize`,
@@ -168,17 +175,9 @@ export function createVariables(
         token.fontSize
       );
 
-    if (familyCreated) {
-      variableCount++;
-    }
-
-    if (styleCreated) {
-      variableCount++;
-    }
-
-    if (sizeCreated) {
-      variableCount++;
-    }
+    if (familyCreated) variableCount++;
+    if (styleCreated) variableCount++;
+    if (sizeCreated) variableCount++;
   }
 
   return {

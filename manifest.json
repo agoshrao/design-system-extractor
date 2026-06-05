@@ -1,12 +1,16 @@
 {
-  "name": "Design System Extractor",
-  "id": "design-system-extractor",
+  "name": "Design System Extractor & Token Generator",
+  "id": "1644583250723502184",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "ui.html",
+
   "editorType": [
     "figma"
   ],
+
+  "documentAccess": "dynamic-page",
+
   "networkAccess": {
     "allowedDomains": [
       "none"
